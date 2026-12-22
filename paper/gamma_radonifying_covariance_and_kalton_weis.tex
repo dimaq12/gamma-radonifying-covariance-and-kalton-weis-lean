@@ -1,0 +1,670 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amssymb,mathtools}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+\hypersetup{pdftitle={Covariance domination, operator-valued multipliers and square function pairings for Gaussian norms: a formalised account}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+\numberwithin{equation}{section}
+
+\newcommand{\lean}[1]{\nolinkurl{#1}}
+\newcommand{\leannote}[1]{\par\smallskip\noindent{\footnotesize Lean: #1.\par}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\K}{\mathbb{K}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Lop}{\mathcal{L}}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\bignorm}[1]{\Bigl\lVert#1\Bigr\rVert}
+\newcommand{\abs}[1]{\lvert#1\rvert}
+\newcommand{\ip}[2]{\langle#1,#2\rangle}
+\newcommand{\g}{\gamma}
+\newcommand{\avg}[1]{\frac1{\mu(#1)}\int_{#1}}
+\DeclareMathOperator{\Rea}{Re}
+
+\title[Gaussian norms, multipliers and square functions]{Covariance domination, operator-valued multipliers and square function pairings for Gaussian norms: a formalised account}
+\author{Dmitry Serikov}
+\email{dmitry.serikoff@gmail.com}
+\subjclass[2020]{Primary 47B10, 47A60; Secondary 46B09, 60B11, 68V20}
+\keywords{$\gamma$-radonifying operator, covariance domination, $\gamma$-boundedness, multiplier theorem, square function, resolvent, Lean~4}
+\date{December 2026}
+
+\begin{document}
+\setlength{\emergencystretch}{3em}
+\begin{abstract}
+We give a self-contained account, with all main statements verified in Lean~4, of the elementary part of the theory of Gaussian norms of operators from a Hilbert space into a normed space, for real and complex scalars: rotational invariance, covariance domination, the ideal property, coincidence with the Hilbert--Schmidt norm, the multiplier theorem of Kalton and Weis for functions in $L^2(S;X)$, the elementary half of trace duality, and the pairing of square functions that underlies the $H^\infty$-calculus. These results are classical. We prove a version of the converse of the multiplier theorem (proved by Kalton and Weis for strongly continuous multipliers) for strongly measurable multipliers on arbitrary $s$-finite measure spaces: the $\g$-boundedness of the averages of the multiplier is equivalent, with equal constants, to the multiplier bounds on $L^2(S\times\{1,\dots,n\})$ for all $n$. In the pairing of square functions the order of the factors matters, and without commutation the estimate fails by a factor $\sqrt n$ in dimension $n$. For the symbol $M(\xi)=i\xi(i\xi+A)^{-1}$ with $\g$- or $R$-bound $K$ we verify the bound $K(1+K)$ for $\xi M'(\xi)$ and show that quadratic growth in $K$ is necessary. We also give explicit constants in a finite-dimensional variant of an example of Fackler: there are operators $A_N$ on $\ell^1_N$ for which $\norm{M(\xi)}\le2$ for all $\xi$ and $N$, while the $\g$-bounds of $M$ are at least $\frac35\sqrt{2/\pi}\,\sqrt N$.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+
+Let $\K$ be $\R$ or $\C$, let $H$ be a Hilbert space and $X$ a normed space over $\K$. If $H$ is finite-dimensional, the Gaussian norm of $T\in\Lop(H,X)$ is
+\[
+\norm T_\g=\Bigl(\E\bignorm{\sum_{i=1}^n g_iTe_i}^2\Bigr)^{1/2},
+\]
+where $(e_i)$ is an orthonormal basis of $H$ and $g_1,\dots,g_n$ are independent standard Gaussian variables. These norms, and the $\g$-radonifying operators they define on infinite-dimensional $H$, replace the classical square functions $\norm{(\int\abs{f}^2d\mu)^{1/2}}$ of $L^p$-spaces in general Banach spaces. This use of them goes back to Kalton and Weis \cite{KWsf}, and they are now a standard tool in the theory of the $H^\infty$-calculus and of stochastic evolution equations; see van Neerven's survey \cite{NeeSurvey} and the monographs \cite{HNVW2,HNVW3}.
+
+The purpose of this paper is to present the elementary core of the theory together with a formalisation in the proof assistant Lean~4, based on its library Mathlib. All statements marked ``Lean'' are verified; the few that are not are listed in Section~\ref{sec:scope}. No verified statement takes a theorem from the literature as a hypothesis.
+
+\subsection*{Results}
+The first group of results (Section~\ref{sec:cov}) concerns arbitrary Hilbert spaces $H$, $H_1$, $H_2$ and arbitrary normed spaces $X$, $Y$. For $\norm{\cdot}_\g$ defined as a supremum over finite orthonormal systems we prove the following.
+
+\begin{theorem}\label{thm:A}
+Let $S\in\Lop(H_1,X)$ and $T\in\Lop(H_2,X)$, $M\ge0$, and suppose that $\norm{S^*x^*}\le M\norm{T^*x^*}$ for all $x^*\in X^*$. Then $S=TV$ for some $V\in\Lop(H_1,H_2)$ with $\norm V\le M$, and $\norm S_\g\le M\norm T_\g$.
+\end{theorem}
+
+The second group (Section~\ref{sec:mult}) concerns multipliers. A function $F\in L^2(S;X)$ on a measure space $(S,\mu)$ defines an operator $T_F\in\Lop(L^2(S),X)$, $T_Fg=\int gF\,d\mu$.
+
+\begin{theorem}\label{thm:B}
+Let $X,Y$ be Banach spaces and let $N\colon S\to\Lop(X,Y)$ be such that $s\mapsto N(s)x$ is strongly measurable for all $x\in X$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item If $N(s)$ belongs for almost all $s$ to a $\g$-bounded set with constant $\Gamma$, then $\norm{T_{NF}}_\g\le\Gamma\norm{T_F}_\g$ for all $F\in L^2(S;X)$.
+\item Let $\mu$ be $s$-finite, that is, a countable sum of finite measures, and let $N$ be essentially bounded. Then the bound in \textup{(i)} holds on $S\times\{1,\dots,n\}$, with the function $(s,j)\mapsto N(s)$, for all $n$, if and only if the averages $x\mapsto\avg EN(s)x\,d\mu(s)$, $0<\mu(E)<\infty$, form a $\g$-bounded set with constant $\Gamma$.
+\item If $\mu$ is $\sigma$-finite, $X=Y=\K$ and $a\colon S\to\K$ is bounded and measurable, then the bound in \textup{(i)} holds for $N=a$ if and only if $\abs a\le\Gamma$ almost everywhere.
+\end{enumerate}
+\end{theorem}
+
+Part~(i) is the multiplier theorem of Kalton and Weis for functions in $L^2(S;X)$, and part~(ii) is a version of their converse for measurable $N$. Since no continuity is assumed, it is a statement on averages and not on the values of $N$. The third group (Section~\ref{sec:pair}) treats the pairing of square functions, and Section~\ref{sec:symbol} the symbol $M(\xi)=i\xi(i\xi+A)^{-1}$.
+
+\begin{theorem}\label{thm:C}
+Let $A$ be a linear operator with domain $D(A)$ in a complex normed space, such that $i\xi+A$ has a bounded inverse for all real $\xi\ne0$. Then $\xi M'(\xi)=M(\xi)(I-M(\xi))$. If $K$ is a $\g$-bound, or an $R$-bound, of $\{M(\xi):\xi\ne0\}$, then $K(1+K)$ is a $\g$-bound, respectively $R$-bound, of $\{\xi M'(\xi):\xi\neq0\}$. For every $K\ge1$ there is a number $a$ with $\Rea a>0$ for which $\sup_\xi\abs{M(\xi)}\le K$ and $\sup_\xi\abs{\xi M'(\xi)}\ge K^2/2$.
+\end{theorem}
+
+\begin{theorem}\label{thm:D}
+There are operators $A_N$ on $\ell^1_N$ with positive spectrum such that $\norm{i\xi(i\xi+A_N)^{-1}}\le2$ for all $\xi\in\R$ and $N\ge1$, while every $\g$-bound of $\{i\xi(i\xi+A_N)^{-1}:\xi\ne0\}$ is at least $\frac35\sqrt{2/\pi}\,\sqrt N$.
+\end{theorem}
+
+\subsection*{Relation to the literature}
+Nothing in Section~\ref{sec:cov} is new. Covariance domination for finite Gaussian sums is \cite[Lemma~6.1]{NeeSurvey}, where the proof is attributed to Albiac and Kalton; the ideal property is traced there to Gross \cite{Gross}. The factorisation $S=TV$ in Theorem~\ref{thm:A} is Douglas' lemma \cite{Douglas} if $X$ is a Hilbert space. In the language of reproducing kernel Hilbert spaces it corresponds to \cite[Proposition~8.7]{NeeSurvey}, from which covariance domination for Gaussian random variables with values in a Banach space is deduced there in Theorem~8.8.
+
+Theorem~\ref{thm:B}(i) and its converse are due to Kalton and Weis. Let $S$ be a locally compact metric space without isolated points, let $\mu$ be a Borel measure that is positive on nonempty open sets, and let $N\colon S\to\Lop(X)$ be strongly continuous. Then \cite[Proposition~4.11]{KWsf} states that $\{N(s):s\in S\}$ is $\g$-bounded with constant $\Gamma$ if and only if $\norm{T_{NF}}_\g\le\Gamma\norm{T_F}_\g$ for all $F$ in their function space $\g(S;X)$, which need not be contained in $L^2(S;X)$. Their proof already uses that averages of $N$ belong to the closed absolutely convex hull of its values, and for the converse the step functions $\sum_k\mu(U_k)^{-1/2}\mathbf 1_{U_k}x_k$ with disjoint $U_k$. After \cite[Corollary~4.12]{KWsf} they remark that more general forms are obtained by considering strongly measurable functions $N$ and their Lebesgue points. Our proofs follow the same ideas. The differences in Theorem~\ref{thm:B} are the following. We consider only $F\in L^2(S;X)$. The function $N$ is only measurable, and the averages of $N$ take the place of its values. Finally, in the definition of $\g$-boundedness an operator may be used several times. Kalton and Weis approximate repeated points by distinct ones, for which the absence of isolated points is needed; on a general measure space we use the factor $\{1,\dots,n\}$ instead (see also Remark~\ref{rem:converse}). For part~(i), van Neerven \cite[Theorem~5.2]{NeeSurvey} treats strongly measurable multipliers with $\g$-bounded range on $\sigma$-finite measure spaces by conditional expectations onto finite $\sigma$-algebras and a $\g$-Fatou lemma, on all of $\g(L^2(S),X)$ with values in $\g_\infty(L^2(S),Y)$; thus measurability of $N$ is not new in (i). According to its table of contents, the monograph \cite{HNVW2} treats sufficiency and necessity of $\g$-boundedness in Section~9.5, which we have not consulted. The use of trace duality for square functions is also due to Kalton and Weis \cite[Section~5]{KWsf}.
+
+The idea of characterising the $H^\infty$-calculus by square functions goes back to McIntosh \cite{McI}; see also \cite{KW01,HaHa}. The identity and the bound $K(1+K)$ in Theorem~\ref{thm:C} belong to Weis' proof \cite{Weis} that $R$-boundedness of $M$ characterises maximal $L^p$-regularity on UMD spaces; that $R$-boundedness is necessary is due to Cl\'ement and Pr\"uss \cite{CP}. Kalton and Lancien \cite{KL} showed that maximal regularity fails for some generators of analytic semigroups on every Banach space with an unconditional basis that is not isomorphic to a Hilbert space. Fackler \cite{Fackler} gave explicit examples. In particular, he considered on $\ell^1$ the operator $A$ that multiplies the $m$-th vector of the conditional basis $e_1,e_2-e_1,e_3-e_2,\dots$ by $2^m$, and showed that the holomorphic semigroup generated by $-A$ is not $R$-bounded on $[0,1]$ \cite[Proposition~4.3 of the arXiv version]{Fackler}. The operators $A_N$ in Theorem~\ref{thm:D} are a finite-dimensional variant of such an operator, with $4^n$ in place of $2^m$, and the lower bound is proved by the same choice of vectors; we only make the constants for the symbol $M$ explicit.
+
+On the side of formalisation, covariance domination for real and complex Gaussian sums and all exponents, together with matrix bounds and an algebra of $R$-bounds, is contained in the Lean library TauCeti \cite{TauCeti}, and spaces of $\g$-radonifying operators with the ideal property and the Hilbert--Schmidt coincidence are contained in the collection \cite{FP}. Both precede this work. Section~\ref{sec:cov} was written independently; there the domain is an arbitrary Hilbert space and the two scalar fields are treated together. At the revisions cited, we did not find formalisations of the multiplier theorem, of its converse, of the square function pairing or of the symbol estimates.
+
+\section{Gaussian sums}\label{sec:gauss}
+
+\subsection{The standard Gaussian law} For $\K=\R$ let $\g_\R$ be the usual law $N(0,1)$. For $\K=\C$ let $\g_\C$ be the law of $(g+ih)/\sqrt2$ with $g,h$ independent and standard real Gaussian. In both cases $\E\abs{g}^2=1$. For $x_1,\dots,x_n\in X$ and $1\le p\le\infty$ we write
+\[
+\norm{(x_i)}_{\g,p}=\bignorm{\sum_ig_ix_i}_{L^p(\Omega;X)},\qquad\norm{(x_i)}_\g=\norm{(x_i)}_{\g,2},
+\]
+where the $g_i$ are independent with law $\g_\K$. In the formalisation $\Omega=\K^n$ with the product measure.
+\leannote{\lean{GammaKaltonWeis.gauss}, \lean{GammaKaltonWeis.gauss_real}, \lean{GammaKaltonWeis.gauss_complex}, \lean{GammaKaltonWeis.integral_norm_sq_gauss}, \lean{GammaKaltonWeis.gNorm}}
+
+\begin{proposition}\label{prop:gram}
+Let $A=(a_{ki})$ and $B=(b_{kj})$ be matrices over $\K$ with $AA^*=BB^*$. Then the vectors $(\sum_ia_{ki}g_i)_k$ and $(\sum_jb_{kj}g_j)_k$ have the same law. In particular the standard Gaussian law on $\K^n$ is invariant under unitary matrices, and $\norm{(\sum_ka_{ki}y_k)_i}_{\g,p}=\norm{(\sum_kb_{kj}y_k)_j}_{\g,p}$ for all $y_k\in X$ and all $p$.
+\end{proposition}
+\begin{proof}
+Every real functional on $\K^m$ has the form $v\mapsto\Rea\sum_kc_kv_k$. The characteristic function of $(\sum_ia_{ki}g_i)_k$ at this functional is $\exp(-\frac1{2d}\sum_i\abs{\sum_kc_ka_{ki}}^2)$ with $d=1$ for $\K=\R$ and $d=2$ for $\K=\C$. The exponent depends on $AA^*$ only, and characteristic functions determine finite measures on $\K^m$.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.map_gauss_eq}, \lean{GammaKaltonWeis.map_gauss_unitary}, \lean{GammaKaltonWeis.gNorm_eq_of_gram}, \lean{GammaKaltonWeis.gNorm_unitary}}
+
+\begin{proposition}\label{prop:matrix}
+Let $W=(w_{ij})$ be a matrix with $\norm{Wc}_2\le M\norm c_2$ for all $c$. Then $\norm{(\sum_jw_{ij}y_j)_i}_{\g,p}\le M\norm{(y_j)}_{\g,p}$ for all $1\le p\le\infty$ and $y_j\in X$.
+\end{proposition}
+\begin{proof}
+The matrix $M^2I-W^*W$ is positive semidefinite, hence of the form $D^*D$. The matrix with rows those of $W$ and $D$ has the same Gram matrix as $MI$. By Proposition~\ref{prop:gram} the family consisting of the $\sum_jw_{ij}y_j$ and the $\sum_jd_{rj}y_j$ has the norm $M\norm{(y_j)}_{\g,p}$. Omitting terms does not increase the norm: if signs of the omitted terms are changed, the norm stays the same, and the remaining sum is the mean of the two sums.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.gNorm_matrix_le}, \lean{GammaKaltonWeis.gNorm_inl_le}}
+
+\section{Covariance domination and its consequences}\label{sec:cov}
+
+\begin{definition}\label{def:gamma}
+For a pre-Hilbert space $H$ and $T\in\Lop(H,X)$ let $\norm T_\g=\sup\norm{(Te_i)}_\g\in[0,\infty]$, where the supremum is taken over all finite orthonormal systems $(e_i)$ in $H$.
+\end{definition}
+
+This is the norm of the space often denoted by $\g_\infty(H,X)$. The space $\g(H,X)$ of $\g$-radonifying operators is the closure of the finite rank operators in it, with the same norm. By a theorem of Hoffmann-J\o rgensen and Kwapie\'n the two spaces coincide if the Banach space $X$ does not contain a copy of $c_0$ \cite[Theorem~4.3]{NeeSurvey}; we do not use this, and we only consider norms. All estimates below are estimates in $[0,\infty]$.
+
+\begin{proposition}\label{prop:basis}
+If $H$ has a finite orthonormal basis $(b_i)$, then $\norm T_\g=\norm{(Tb_i)}_\g$. If $H$ has a Hilbert basis $(b_i)_{i\in I}$, then $\norm T_\g=\sup_J\norm{(Tb_i)_{i\in J}}_\g$, where $J$ runs over the finite subsets of $I$.
+\end{proposition}
+\begin{proof}
+Let $(e_i)$ be a finite orthonormal system. In the first case $e_i=\sum_j\ip{e_i}{b_j}b_j$, and the matrix $(\ip{e_i}{b_j})$ is a contraction. Hence $\norm{(Te_i)}_\g\le\norm{(Tb_j)}_\g$ by Proposition~\ref{prop:matrix}. In the second case the same argument applies to $P_Je_i$, where $P_J$ is the projection onto the span of $(b_j)_{j\in J}$, and $\norm{(Te_i)}_\g\le\norm{(TP_Je_i)}_\g+\sum_i\norm{Te_i-TP_Je_i}$, where the last sum tends to $0$.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.gammaNorm}, \lean{GammaKaltonWeis.gammaNorm_eq_basis}, \lean{GammaKaltonWeis.gNorm_basis_eq}, \lean{GammaKaltonWeis.gammaNorm_eq_iSup_hilbertBasis}}
+
+\begin{theorem}[Ideal property]\label{thm:ideal}
+Let $A\in\Lop(H_0,H_1)$, $T\in\Lop(H_1,X)$ and $B\in\Lop(X,Y)$. Then $\norm{BTA}_\g\le\norm B\,\norm T_\g\,\norm A$.
+\end{theorem}
+\begin{proof}
+The left estimate is trivial. For the right one, let $(e_i)$ be a finite orthonormal system in $H_0$ and let $(b_j)$ be an orthonormal basis of the span of the vectors $Ae_i$. The matrix $(\ip{Ae_i}{b_j})$ has norm at most $\norm A$, and Proposition~\ref{prop:matrix} applies.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.gammaNorm_ideal}, \lean{GammaKaltonWeis.gammaNorm_comp_left_le}, \lean{GammaKaltonWeis.gammaNorm_comp_right_le}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+Let $h\in H_1$. On the subspace $\{T^*x^*:x^*\in X^*\}$ of $H_2^*$ we define $f(T^*x^*)=x^*(Sh)$. Since $\abs{x^*(Sh)}\le\norm{S^*x^*}\norm h\le M\norm h\norm{T^*x^*}$, the functional $f$ is well defined, and $\norm f\le M\norm h$. By the Hahn--Banach theorem and the reflexivity of $H_2$ there is $w\in H_2$ with $\norm w\le M\norm h$ and $x^*(Tw)=x^*(Sh)$ for all $x^*$, that is, $Tw=Sh$. The orthogonal projection $Vh$ of $w$ onto $(\ker T)^\perp$ has the same properties, and it is the only element of $(\ker T)^\perp$ that is mapped to $Sh$. Therefore $V$ is linear. Now $S=TV$ with $\norm V\le M$, and Theorem~\ref{thm:ideal} gives the claim.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.exists_factorisation}, \lean{GammaKaltonWeis.covariance_domination}}
+
+The factorisation needs no assumption on the kernels or the ranges of $S$ and $T$. In the formal statement $H_1$ need not be complete.
+
+\begin{corollary}\label{cor:finite}
+Let $x_1,\dots,x_m,y_1,\dots,y_n\in X$ and $\sum_i\abs{x^*(x_i)}^2\le M^2\sum_j\abs{x^*(y_j)}^2$ for all $x^*\in X^*$. Then $\norm{(x_i)}_{\g,p}\le M\norm{(y_j)}_{\g,p}$ for all $1\le p\le\infty$. Equality for all $x^*$ with $M=1$ implies equality of the norms.
+\end{corollary}
+\begin{proof}
+Applying Theorem~\ref{thm:A} to the synthesis operators $S\colon\K^m\to X$, $Se_i=x_i$, and $T\colon\K^n\to X$, $Te_j=y_j$, gives $S=TV$ with $\norm V\le M$, and Proposition~\ref{prop:matrix} yields the bound for all $p$.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.gNorm_covariance_domination}, \lean{GammaKaltonWeis.gNorm_eq_of_covariance_eq}}
+
+\begin{proposition}\label{prop:HS}
+If $X$ is an inner product space and $(b_i)_{i\in I}$ is a Hilbert basis of $H$, then $\norm T_\g^2=\sum_{i\in I}\norm{Tb_i}^2$. Both sides may be infinite.
+\end{proposition}
+\begin{proof}
+For finite families $\E\norm{\sum_ig_ix_i}^2=\sum_i\norm{x_i}^2$, by the parallelogram law and the symmetry of the $g_i$. The claim follows from Proposition~\ref{prop:basis}.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.gNorm_hilbert_sq}, \lean{GammaKaltonWeis.gammaNorm_sq_eq_hilbertSchmidt}}
+
+\section{Bounded families}\label{sec:fam}
+
+Let $\nu$ be a probability law on $\K$. We call $C\in[0,\infty]$ a \emph{$\nu$-bound} of $\mathcal T\subseteq\Lop(X,Y)$ if
+\[
+\E\bignorm{\sum_{i=1}^n\omega_iT_ix_i}^2\le C^2\,\E\bignorm{\sum_{i=1}^n\omega_ix_i}^2
+\]
+for all $n$, $T_i\in\mathcal T$, with repetitions allowed, and $x_i\in X$, where the $\omega_i$ are independent with law $\nu$. For $\nu=\g_\K$ this is a $\g$-bound, and for the symmetric law on $\{-1,1\}$ it is an $R$-bound (with real signs, also over $\C$). For the comparison of the two notions see \cite{KVW}.
+\leannote{\lean{GammaKaltonWeis.BoundedBy}, \lean{GammaKaltonWeis.signLaw}}
+
+\begin{lemma}\label{lem:fam}
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item If $C$ and $D$ are $\nu$-bounds of $\mathcal S$ and $\mathcal T$, then $C+D$ is one of $\mathcal S-\mathcal T$, and $CD$ is one of $\mathcal S\mathcal T$, where defined.
+\item If $X$ and $Y$ are inner product spaces, then every uniform bound is a $\g$-bound.
+\item Let $A_1,\dots,A_n\subseteq Y$ and $\norm{(u_i)}_\g\le C$ for all $u_i\in A_i$. Then the same holds for $u_i$ in the closed convex hull of $A_i$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+The first part is the triangle inequality and iteration, the second follows from the formula in the proof of Proposition~\ref{prop:HS}. For the third, the set of $u\in Y^n$ with $\norm u_\g\le C$ is convex and closed, it contains $\prod_iA_i$, and the closed convex hull of a finite product is the product of the closed convex hulls.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.BoundedBy.sub}, \lean{GammaKaltonWeis.BoundedBy.comp}, \lean{GammaKaltonWeis.boundedBy_of_hilbert}, \lean{GammaKaltonWeis.gNorm_le_of_mem_closure_convexHull}}
+
+\section{Multipliers}\label{sec:mult}
+
+Let $(S,\mu)$ be a measure space and let $X$, $Y$ be Banach spaces. We write $\avg E$ for averages over measurable sets $E$ with $0<\mu(E)<\infty$. Strong measurability of $N\colon S\to\Lop(X,Y)$ means that $s\mapsto N(s)x$ is $\mu$-strongly measurable for each $x\in X$. If moreover $N$ is essentially bounded, then $NF\in L^2(S;Y)$ for $F\in L^2(S;X)$.
+\leannote{\lean{GammaKaltonWeis.kernelOp}, \lean{GammaKaltonWeis.kernelOp_apply}, \lean{GammaKaltonWeis.aestronglyMeasurable_apply}, \lean{GammaKaltonWeis.exists_product}}
+
+\begin{lemma}\label{lem:step}
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item Let $E_1,\dots,E_m$ be disjoint measurable sets of positive finite measure and $F=\sum_k\mathbf 1_{E_k}x_k$. Then $\norm{T_F}_\g=\norm{(\mu(E_k)^{1/2}x_k)}_\g$.
+\item For $\Phi\in L^2(S;Z)$, $Z$ a Banach space, and $\varepsilon>0$ there are disjoint sets $E_k$ as in \textup{(i)} such that the function that is equal to the average of $\Phi$ over $E_k$ on $E_k$, for all $k$, and $0$ elsewhere, has distance at most $\varepsilon$ to $\Phi$ in $L^2(S;Z)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+The normalised indicator functions $h_k$ of the $E_k$ are orthonormal, and $T_Fh_k=\mu(E_k)^{1/2}x_k$. If $(e_i)$ is a finite orthonormal system in $L^2(S)$, then $T_Fe_i=\sum_k\ip{e_i}{h_k}T_Fh_k$, and the matrix $(\ip{e_i}{h_k})$ is a contraction. This proves (i). For (ii) take a simple function $G$ with $\norm{\Phi-G}<\varepsilon/2$ and let the $E_k$ be the level sets of the nonzero values that have positive measure. Averaging over the $E_k$ leaves $G$ fixed and is a contraction on $L^2(S;Z)$ by the Cauchy--Schwarz inequality.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.gammaNorm_stepLp}, \lean{GammaKaltonWeis.exists_average_approx}, \lean{GammaKaltonWeis.eLpNorm_average_le}}
+
+\begin{definition}
+We say that $N$ has \emph{averages bounded by $\Gamma$} if $\norm{(\avg{E_k}N(s)x_k\,d\mu(s))_k}_\g\le\Gamma\norm{(x_k)}_\g$ for all finite families of measurable sets $E_k$ with $0<\mu(E_k)<\infty$, which may overlap or coincide, and all $x_k\in X$.
+\end{definition}
+
+\begin{theorem}\label{thm:mult}
+Let $N$ be strongly measurable and essentially bounded.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item If $N$ has averages bounded by $\Gamma$, then $\norm{T_{NF}}_\g\le\Gamma\norm{T_F}_\g$ for all $F\in L^2(S;X)$.
+\item If $N(s)\in\mathcal T$ for almost all $s$ and $\Gamma<\infty$ is a $\g$-bound of $\mathcal T$, then $N$ has averages bounded by $\Gamma$. In this case essential boundedness is automatic.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(ii) The average of $N(\cdot)x_k$ over $E_k$ lies in the closed convex hull of $\{Tx_k:T\in\mathcal T\}$, and Lemma~\ref{lem:fam}(iii) applies.
+
+(i) Let $\norm{N(s)}\le B$ almost everywhere, let $e_1,\dots,e_n\in L^2(S)$ be orthonormal and $\varepsilon\in(0,1]$. We apply Lemma~\ref{lem:step}(ii) to $\Phi=(F,e_1,\dots,e_n)$ and obtain $E_1,\dots,E_m$. Let $F'$ and $e_i'$ be the corresponding averaged functions, with values $x_k$ and $c_{ik}$ on $E_k$. From $\norm{\int e_iNF\,d\mu-\int e_i'NF'\,d\mu}_Y\le(\norm{NF}+2B)\varepsilon$ we obtain
+\begin{equation}\label{eq:approx}
+\norm{(T_{NF}e_i)}_\g\le\norm{(T_{NF'}e_i')}_\g+n(\norm{NF}+2B)\varepsilon .
+\end{equation}
+Let $h_k$ be the normalised indicator function of $E_k$. Then $c_{ik}=\mu(E_k)^{-1/2}\int e_ih_k\,d\mu$ and
+\[
+T_{NF'}e_i'=\sum_kc_{ik}\int_{E_k}N(s)x_k\,d\mu(s)=\sum_k\Bigl(\int e_ih_k\,d\mu\Bigr)\avg{E_k}N(s)\bigl(\mu(E_k)^{1/2}x_k\bigr)\,d\mu(s).
+\]
+The matrix $(\int e_ih_k\,d\mu)$ is a contraction. By Proposition~\ref{prop:matrix} and the assumption, the first term on the right of \eqref{eq:approx} is at most $\Gamma\norm{(\mu(E_k)^{1/2}x_k)}_\g$. Since $\mu(E_k)^{1/2}x_k=T_Fh_k$, this is at most $\Gamma\norm{T_F}_\g$. Let $\varepsilon\to0$.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.AverageBound}, \lean{GammaKaltonWeis.averageBound_of_range}, \lean{GammaKaltonWeis.multiplier_bound_of_averages}, \lean{GammaKaltonWeis.multiplier_bound}}
+
+The proof is close to the one of \cite[Proposition~4.11]{KWsf}, where the averages converge almost everywhere and a lemma of Fatou type is used. Here $F$ itself is averaged, so only the values $T_Fh_k$ are needed.
+
+\begin{theorem}\label{thm:converse}
+Let $N$ be strongly measurable and essentially bounded.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item If $\norm{T_{NF}}_\g\le\Gamma\norm{T_F}_\g$ for all $F\in L^2(S;X)$, then
+\[
+\bignorm{\Bigl(\avg{E_k}N(s)x_k\,d\mu(s)\Bigr)_k}_\g\le\Gamma\norm{(x_k)}_\g
+\]
+for all $x_k\in X$ and all \emph{disjoint} $E_1,\dots,E_m$ of positive finite measure.
+\item Let $\mu$ be $s$-finite and let $\#$ be the counting measure on $\{1,\dots,n\}$. The multiplier $(s,j)\mapsto N(s)$ has the bound $\Gamma$ on $L^2(S\times\{1,\dots,n\},\mu\otimes\#)$ for all $n$ if and only if $N$ has averages bounded by $\Gamma$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) Test with $F=\sum_k\mathbf 1_{E_k}\mu(E_k)^{-1/2}x_k$, use Lemma~\ref{lem:step}(i) for $T_F$, and evaluate $T_{NF}$ at the normalised indicator functions.
+
+(ii) Given arbitrary $E_1,\dots,E_n$, the sets $E_k\times\{k\}$ are disjoint, and (i) gives one implication. For the other it suffices, by Theorem~\ref{thm:mult}(i), that the averages on $S\times\{1,\dots,n\}$ are bounded by $\Gamma$. An average over a set $E\subseteq S\times\{1,\dots,n\}$ is a convex combination of averages over its slices, and Lemma~\ref{lem:fam}(iii) applies.
+\end{proof}
+The test function in (i) is the one of Kalton and Weis.
+\leannote{\lean{GammaKaltonWeis.cell_averages_of_multiplier}, \lean{GammaKaltonWeis.averageBound_of_multiplier}, \lean{GammaKaltonWeis.multiplier_iff_averageBound}}
+
+\begin{remark}\label{rem:converse}
+(This remark is not formalised.) In (i) each average is used once, so that (i) alone does not say that the averages form a $\g$-bounded set. If $\mu$ has no atoms, the additional factor $\{1,\dots,n\}$ in (ii) is not needed: by approximation of the finitely many functions $N(\cdot)x_k$ by simple functions, and by convexity, it suffices to consider cells on which these functions are almost constant, and such a cell can be split into $n$ parts of equal measure. We do not know whether it can be omitted in general. For the counting measure on a countable set and injective $N$ this is the question whether a $\g$-bound can be tested, with the same constant, on families of distinct operators. For $R$-boundedness it suffices to consider distinct operators, but no such result is known for $\g$-boundedness, see \cite[Remark~2.2]{KVW}. If $S$ is an open subset of $\R^d$ with Lebesgue measure and $X$ is separable, then Lebesgue's differentiation theorem and passage to the limit show that averages bounded by $\Gamma$ imply that $\Gamma$ is a $\g$-bound of $\{N(s):s\in S\setminus S_0\}$ for a null set $S_0$; this is the version with Lebesgue points indicated in \cite{KWsf}. In general the theorem gives no information on the values of $N$ on a given null set. On an atom $E$ of finite measure, however, $N(\cdot)x$ is almost everywhere equal to its average over $E$, for each $x$.
+\end{remark}
+
+\begin{proposition}\label{prop:scalar}
+Let $F\in L^2(S)$. Then $\norm{T_F}_\g=\norm F_{L^2(S)}$. If $\mu$ is $\sigma$-finite, $a\colon S\to\K$ is bounded and strongly measurable and $\Gamma\ge0$, then $\norm{T_{aF}}_\g\le\Gamma\norm{T_F}_\g$ for all $F\in L^2(S)$ if and only if $\abs a\le\Gamma$ almost everywhere.
+\end{proposition}
+\leannote{\lean{GammaKaltonWeis.gammaNorm_kernelOp_scalar}, \lean{GammaKaltonWeis.scalar_multiplier_iff}}
+
+Theorem~\ref{thm:B} is contained in Theorems~\ref{thm:mult}, \ref{thm:converse} and Proposition~\ref{prop:scalar}.
+
+\section{Trace duality and pairings of square functions}\label{sec:pair}
+
+\begin{proposition}\label{prop:trace}
+For $x_1,\dots,x_n\in X$ and $x_1^*,\dots,x_n^*\in X^*$,
+\[
+\Bigl|\sum_i\ip{x_i}{x_i^*}\Bigr|\le\norm{(x_i)}_\g\,\norm{(x_i^*)}_\g .
+\]
+\end{proposition}
+\begin{proof}
+Since $\E g_i\overline{g_j}=\delta_{ij}$, the sum is $\E\ip{\sum_ig_ix_i}{\sum_j\overline{g_j}x_j^*}$. Now use the Cauchy--Schwarz inequality and the fact that $(\overline{g_j})$ and $(g_j)$ have the same law.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.trace_duality}}
+
+This is the elementary half of trace duality, see \cite[Proposition~5.2(a)]{KWsf}. The reverse estimate, in which the norm on $X^*$ is recovered from the pairing up to a constant, holds for $K$-convex $X$ \cite[Theorem~10.9]{NeeSurvey} and is not used.
+
+\begin{theorem}\label{thm:pair}
+Let $Q_k\in\Lop(X,Z)$, $F_k\in\Lop(Z,Z')$ and $P_k\in\Lop(Z',Y)$, $1\le k\le n$, and let $\Gamma$ be a $\g$-bound of $\{F_k\}$. Then for $x\in X$ and $y^*\in Y^*$
+\[
+\Bigl|\Bigl\langle\sum_kP_kF_kQ_kx,y^*\Bigr\rangle\Bigr|\le\Gamma\,\norm{(Q_kx)}_\g\,\norm{(P_k^*y^*)}_\g .
+\]
+If $\norm{(Q_kx)}_\g\le M\norm x$ and $\norm{(P_k^*y^*)}_\g\le M'\norm{y^*}$ for all $x$, $y^*$, then $\norm{\sum_kP_kF_kQ_k}\le\Gamma MM'$.
+\end{theorem}
+\begin{proof}
+Apply Proposition~\ref{prop:trace} to $x_k=F_kQ_kx$ and $x_k^*=P_k^*y^*$.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.pairing_le}, \lean{GammaKaltonWeis.norm_sum_comp_le}}
+
+\begin{example}\label{ex:order}
+For functions of one operator $A$ the theorem is applied with $Q_k=\tilde\psi_k(A)$, $F_k=f_k(A)$ and $P_k=\psi_k(A)$. Since these operators commute, $\sum_kf_k(A)\psi_k(A)\tilde\psi_k(A)$ satisfies the same estimate. For operators that do not commute the outer position of $F_k$ is not allowed. On $\K^n$ with the Euclidean norm let $P_k=Q_k$ be the orthogonal projection onto the span of $e_k$, and $F_kx=x_ke_1$. Then $\norm{(Q_kx)}_\g=\norm x$, $\norm{(P_k^*y^*)}_\g=\norm{y^*}$, and $\{F_k\}$ has the $\g$-bound $1$ by Lemma~\ref{lem:fam}(ii). But $\sum_kF_kP_kQ_kx=(\sum_kx_k)e_1$, and this operator has norm $\sqrt n$. The example also shows that the hypotheses of Theorem~\ref{thm:pair} are satisfied with $M=M'=1$ in a simple case.
+\end{example}
+\leannote{\lean{GammaKaltonWeis.order_counterexample}, \lean{GammaKaltonWeis.gNorm_coordProj}, \lean{GammaKaltonWeis.gNorm_dual_coordProj}, \lean{GammaKaltonWeis.sum_coordProj}}
+
+The estimate does not involve a reproducing formula. Such a formula is needed to draw conclusions on $f(A)$ or on $x$.
+
+\begin{corollary}\label{cor:rep}
+Let $(Q_k)$, $(\Phi_k)$, $(P_k)$ be families in $\Lop(X)$ indexed by a set $I$, and suppose that $\norm{(P_k^*x^*)_{k\in J}}_\g\le M'\norm{x^*}$ for all finite $J\subseteq I$ and $x^*\in X^*$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item Suppose that $\sum_kP_k\Phi_kQ_kx=x$ for all $x$, unconditionally, and that $\norm{(Q_kx)_{k\in J}}_\g\le M\norm x$ for all finite $J$ and all $x$. If $B\in\Lop(X)$ commutes with all $P_k$ and $\Gamma$ is a $\g$-bound of $\{B\Phi_k\}$, then $\norm B\le\Gamma MM'$.
+\item If $\sum_kP_kQ_kx=x$ for all $x$, unconditionally, then $\norm x\le M'\sup_J\norm{(Q_kx)_{k\in J}}_\g$.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+In (i) we have $Bx=\sum_kP_k(B\Phi_k)Q_kx$ and Theorem~\ref{thm:pair} applies to the partial sums. In (ii) apply Proposition~\ref{prop:trace} to the partial sums of $\ip x{x^*}$.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.norm_le_of_reproducing}, \lean{GammaKaltonWeis.norm_le_square_function}}
+
+With $B=f(A)$ part (i) is the way in which square function estimates for $A$ and $A^*$ lead to a bounded $H^\infty$-calculus \cite{KWsf,KW01}: if $A$ is $\g$-sectorial (see Remark~\ref{rem:sect}), if $f$ is a bounded holomorphic function on a sector of larger angle, and if $\Phi_k=\varphi(2^kA)$ for a suitable function $\varphi$ on this sector, then the operators $f(A)\varphi(2^kA)$ are $\g$-bounded with a constant proportional to $\norm f_\infty$. The construction of $f(A)$ and of such functions for a given sectorial operator is not part of the formalisation; there the operators in the corollary are parameters.
+
+\section{\texorpdfstring{The symbol $i\xi(i\xi+A)^{-1}$}{The symbol of the resolvent}}\label{sec:symbol}
+
+Let $X$ be a complex normed space and $A\colon D(A)\to X$ a linear operator on a subspace of $X$. An operator $R\in\Lop(X)$ is the resolvent $(z+A)^{-1}$ if it maps $X$ into $D(A)$, $(z+A)Ry=y$ for all $y\in X$ and $R(z+A)x=x$ for all $x\in D(A)$. We assume that $R(\xi)=(i\xi+A)^{-1}$ exists for all real $\xi\neq0$, and put $M(\xi)=i\xi R(\xi)$.
+\leannote{\lean{GammaKaltonWeis.IsResolventAt}, \lean{GammaKaltonWeis.symbol}}
+
+\begin{theorem}\label{thm:symbol}
+On $\R\setminus\{0\}$ the function $M$ is differentiable in the operator norm and
+\begin{equation}\label{eq:deriv}
+\xi M'(\xi)=M(\xi)(I-M(\xi)).
+\end{equation}
+If $K$ is a $\nu$-bound of $\{M(\xi):\xi\neq0\}$ for some law $\nu$, then $K(1+K)$ is a $\nu$-bound of $\{\xi M'(\xi):\xi\ne0\}$.
+\end{theorem}
+\begin{proof}
+The resolvent identity $R(\eta)-R(\xi)=i(\xi-\eta)R(\eta)R(\xi)$ shows first that $R$ is locally bounded, then that it is continuous, and finally that $R'=-iR^2$. Hence $\xi M'=i\xi R+\xi^2R^2=M-M^2$. The bound follows from Lemma~\ref{lem:fam}(i).
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.IsResolventAt.sub_eq}, \lean{GammaKaltonWeis.hasDerivAt_resolvent}, \lean{GammaKaltonWeis.symbol_deriv}, \lean{GammaKaltonWeis.symbol_deriv_bound}}
+
+\begin{proposition}\label{prop:growth}
+Let $0<c\le1$, $K=1/c$ and $a=c-i\sqrt{1-c^2}$. Then $m(\xi)=i\xi/(i\xi+a)$ satisfies $\abs{m(\xi)}\le K$ for all real $\xi$, and $\abs{m(1)(1-m(1))}\ge K^2/2$.
+\end{proposition}
+\begin{proof}
+Let $s=\sqrt{1-c^2}$. Then $\abs{i\xi+a}^2=c^2+(\xi-s)^2=(1-\xi s)^2+c^2\xi^2\ge c^2\xi^2$. Further, $m(1)(1-m(1))=ia/(i+a)^2$ has modulus $1/(c^2+(1-s)^2)=1/(2-2s)$, and $2(1-s)=2c^2/(1+s)\le2c^2$.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.scalar_symbol_growth}}
+
+Thus the order $K^2$ in Theorem~\ref{thm:symbol} cannot be improved. The constant is not sharp for scalars: for $a=c+ib$ with $c>0$ one has $\sup_\xi\abs{m(\xi)}=\abs a/c$ and $\sup_\xi\abs{m(\xi)(1-m(\xi))}=\abs a/(2(\abs a-\abs b))$ (attained at $\abs\xi=\abs a$), so that $\sup_\xi\abs{m(\xi)}\le K$ gives the sharp supremum $\frac12K^2(1+\sqrt{1-K^{-2}})$, attained by the $a$ of Proposition~\ref{prop:growth}. For $K=1$ it is $\frac12$, compared to $K(1+K)=2$. (The statement about the supremum is not formalised.)
+
+\begin{remark}
+By the theorem of Weis \cite{Weis}, for a UMD space $X$ and a generator $-A$ of a bounded analytic semigroup, $R$-boundedness of $\{M(\xi)\}$ is equivalent to maximal $L^p$-regularity. Sufficiency uses the operator-valued multiplier theorem, for which the UMD property is needed. Theorem~\ref{thm:symbol} only provides the hypothesis of that theorem; we make no statement about maximal regularity.
+\end{remark}
+
+\begin{proposition}\label{prop:disc}
+Let $K<\infty$ be a $\g$-bound of $\{M(\xi):\xi\neq0\}$, and $r\ge0$ with $rK<1$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item If $X$ is complete, then $\lambda+A$ has a bounded inverse for all $\lambda=i\xi(1+w)$ with $\xi\ne0$ and $\abs w\le r$.
+\item The operators $\lambda(\lambda+A)^{-1}$, with $\lambda$ as in \textup{(i)} and such that the inverse exists, have the $\g$-bound $(1+r)K/(1-rK)$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) is the Neumann series for $I+wM(\xi)$. For (ii) let $V_k=\lambda_k(\lambda_k+A)^{-1}$ with $\lambda_k=i\xi_k(1+w_k)$. By the resolvent identity $V_k=(1+w_k)M(\xi_k)-w_kM(\xi_k)V_k$. Hence $u=\norm{(V_kx_k)}_\g$ satisfies $u\le K(1+r)\norm{(x_k)}_\g+rKu$, by Proposition~\ref{prop:matrix} for diagonal matrices. As $u$ is finite, the claim follows.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.exists_resolvent_near}, \lean{GammaKaltonWeis.disc_bound}}
+
+\begin{remark}\label{rem:sect}
+(Of this remark only the example $A=-1$ is formalised.) Let $X$ be a Banach space and $\omega\in(0,\pi)$. We say that $A$ is \emph{sectorial of angle at most $\omega$} if for every $\theta\in(\omega,\pi)$ the operators $z(z-A)^{-1}$ with $z\ne0$ and $\theta\le\abs{\arg z}\le\pi$ exist and are uniformly bounded, and \emph{$\g$-sectorial of angle at most $\omega$} if they are $\g$-bounded for every such $\theta$. In terms of $\lambda=-z$ these are the operators $\lambda(\lambda+A)^{-1}$ with $\abs{\arg\lambda}\le\pi-\theta$.
+
+Let $K$ and $r>0$ be as in Proposition~\ref{prop:disc} ($r<1$, since $K\ge1$) and put $\alpha=\arcsin r$. The points $\lambda$ in the proposition fill the double sector $\bigl|\abs{\arg\lambda}-\frac\pi2\bigr|\le\alpha$. Suppose that $A$ is sectorial of angle at most $\pi/2$, for instance that $-A$ generates a bounded strongly continuous semigroup. Then $A$ is $\g$-sectorial of angle at most $\frac\pi2-\alpha$, and $(1+r)K/(1-rK)$ is a $\g$-bound of the operators $\lambda(\lambda+A)^{-1}$ with $\lambda\ne0$ and $\abs{\arg\lambda}\le\frac\pi2+\alpha$. Indeed, these operators are uniformly bounded for $\abs{\arg\lambda}\le\frac\pi2-\frac\alpha2$ by assumption, and for the remaining $\lambda$ by the proposition. Hence for $x\in X$ the function $\lambda\mapsto\lambda(\lambda+A)^{-1}x$ is bounded and holomorphic on a neighbourhood of $\{\lambda\neq0:\Rea\lambda\ge0\}$. By the Poisson formula its values for $\Rea\lambda>0$ are averages of the values $M(\xi)x$, $\xi\neq0$, with respect to probability measures, so $\lambda(\lambda+A)^{-1}x$ belongs to the closed convex hull of $\{M(\xi)x:\xi\ne0\}$. Now let $\lambda_1,\dots,\lambda_n$ lie in the sector and put $V_k=\lambda_k(\lambda_k+A)^{-1}$. If $\Rea\lambda_k>0$, set $w_k=0$; otherwise write $\lambda_k=i\xi_k(1+w_k)$ with $\abs{w_k}\le r$. In both cases $V_kx_k$ lies in the closed convex hull of $\{M(\xi)y_k:\xi\ne0\}$, where $y_k=(1+w_k)x_k-w_kV_kx_k$. By Lemma~\ref{lem:fam}(iii), $u=\norm{(V_kx_k)}_\g\le K\norm{(y_k)}_\g\le K(1+r)\norm{(x_k)}_\g+rKu$, and the claim follows as in Proposition~\ref{prop:disc}.
+
+The condition on the angle cannot be omitted. The number $a=e^{3\pi i/4}$, as an operator on $\C$, is sectorial of angle at most $3\pi/4$, and
+\[
+\Bigl|\frac{i\xi}{i\xi+a}\Bigr|^2=\frac{\xi^2}{\frac12+(\xi+\frac1{\sqrt2})^2}\le2\qquad(\xi\in\R),
+\]
+but $\lambda+a=0$ for $\lambda=e^{-\pi i/4}$, a point with $\Rea\lambda>0$. For $A=-1$ on $\C$, which is not sectorial of any angle smaller than $\pi$, one even has $\abs{M(\xi)}=\abs{i\xi/(i\xi-1)}\le1$ for all $\xi$, but $1+A$ is not invertible.
+\end{remark}
+\leannote{\lean{GammaKaltonWeis.neg_one_example}}
+
+\section{\texorpdfstring{An example on $\ell^1_N$}{An example on finite-dimensional l1}}\label{sec:example}
+
+Uniform boundedness and $\g$-boundedness cannot be separated by operators that are diagonal with respect to the coordinates of $\ell^1_N$.
+
+\begin{remark}\label{rem:diag}
+(This remark is not formalised.) Let $\mathcal T$ be a set of diagonal operators on $\ell^1_N$ with entries of modulus at most $1$. If $G=\sum_ig_ix_i$ and $G'=\sum_ig_iT_ix_i$ with $T_i\in\mathcal T$, then $\E\abs{G'(k)}^2\le\E\abs{G(k)}^2$ for each coordinate $k$. With $c=\E\abs{g_1}$ we get
+\[
+\norm{G'}_{L^2(\ell^1_N)}\le\sum_k(\E\abs{G'(k)}^2)^{1/2}\le\sum_k(\E\abs{G(k)}^2)^{1/2}=c^{-1}\E\norm G_{\ell^1_N}\le c^{-1}\norm G_{L^2(\ell^1_N)} .
+\]
+Thus $c^{-1}$, which is $\sqrt{\pi/2}$ for real and $2/\sqrt\pi$ for complex scalars, is a $\g$-bound of $\mathcal T$ for every $N$.
+\end{remark}
+
+We therefore use operators that are diagonal in the basis $e_0,e_1-e_0,\dots,e_{N-1}-e_{N-2}$. These are the first vectors of a conditional basis of $\ell^1$, and Fackler \cite[Section~4]{Fackler} used Schauder multipliers with respect to it for the same purpose. For $x\in\ell^1_N=\ell^1(\{0,\dots,N-1\})$ over $\C$ put $\sigma_n(x)=\sum_{j\ge n}x_j$, so that $\sigma_N(x)=0$ and $x_k=\sigma_k(x)-\sigma_{k+1}(x)$. For a sequence $d=(d_n)_{n\ge0}$ in $\C$ let
+\[
+(T_dx)_k=d_k\sigma_k(x)-d_{k+1}\sigma_{k+1}(x),\qquad 0\le k<N .
+\]
+
+\begin{lemma}\label{lem:tri}
+One has $\sigma_n(T_dx)=d_n\sigma_n(x)$ and $T_dT_e=T_{de}$, and
+\[
+\norm{T_d}\le\sup_{j\ge0}\Bigl(\abs{d_j}+\sum_{k<j}\abs{d_k-d_{k+1}}\Bigr).
+\]
+\end{lemma}
+\begin{proof}
+The first formula follows by telescoping, and the second is a consequence. As $(T_dx)_k=d_kx_k+(d_k-d_{k+1})\sum_{j>k}x_j$, the bound follows by summation over $k$.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.tail_triOp}, \lean{GammaKaltonWeis.triOp_triOp}, \lean{GammaKaltonWeis.norm_triOp_apply_le}}
+
+Let $A_N=T_d$ with $d_n=4^n$. Its eigenvalues are $1,4,\dots,4^{N-1}$. By the lemma $i\xi+A_N$ is invertible for all $\xi\in\R$, and $M_N(\xi)=i\xi(i\xi+A_N)^{-1}=T_{m(\xi)}$ with $m_n(\xi)=i\xi/(i\xi+4^n)$.
+
+\begin{theorem}\label{thm:example}
+For all $N\ge1$ and $\xi\in\R$ one has $\norm{M_N(\xi)}\le2$. If $\Gamma$ is a $\g$-bound of $\{M_N(\xi):\xi\ne0\}$, then $\Gamma\ge\frac35\sqrt{2/\pi}\,\sqrt N$.
+\end{theorem}
+\begin{proof}
+Let $\xi\neq0$ and $q_n=\abs\xi/(\abs\xi+4^n)$. From $\abs{i\xi+4^n}^2\ge\frac12(\abs\xi+4^n)^2$ we get $\abs{m_n(\xi)}\le2q_n$ and
+\[
+\abs{m_n(\xi)-m_{n+1}(\xi)}=\frac{\abs\xi\,3\cdot4^n}{\abs{i\xi+4^n}\abs{i\xi+4^{n+1}}}\le\frac{2\abs\xi\,3\cdot4^n}{(\abs\xi+4^n)(\abs\xi+4^{n+1})}=2(q_n-q_{n+1}).
+\]
+By Lemma~\ref{lem:tri}, $\norm{M_N(\xi)}\le2q_j+2(q_0-q_j)\le2$ for a suitable $j$.
+
+For the lower bound let $\xi_n=2\cdot4^n$ for $0\le n<N$, and let $e$ be the last unit vector of $\ell^1_N$. Then $\sigma_n(e)=1$ for $n<N$. Hence the $n$-th coordinate of $M_N(\xi_n)e$ is $m_n(\xi_n)-m_{n+1}(\xi_n)=\frac{2i}{1+2i}-\frac{2i}{4+2i}=\frac35$ if $n<N-1$, and $\frac{2i}{1+2i}$, of modulus $\frac2{\sqrt5}\ge\frac35$, if $n=N-1$. The $n$-th coordinate of $\sum_kg_kM_N(\xi_k)e$ is a Gaussian variable with standard deviation at least $\frac35$. Therefore
+\[
+\Gamma\sqrt N=\Gamma\Bigl\lVert\Bigl(\sum_kg_k\Bigr)e\Bigr\rVert_{L^2}\ge\E\Bigl\lVert\sum_kg_kM_N(\xi_k)e\Bigr\rVert_{\ell^1_N}\ge N\cdot\tfrac35\,\E\abs{g_1},
+\]
+and $\E\abs{g_1}=\sqrt\pi/2\ge\sqrt{2/\pi}$ for the complex Gaussian law. In the formalisation the smaller number $\sqrt{2/\pi}$ is obtained from $\abs{g+ih}\ge(\abs g+\abs h)/\sqrt2$.
+\end{proof}
+\leannote{\lean{GammaKaltonWeis.isResolventAt_example}, \lean{GammaKaltonWeis.norm_symbol_example_le}, \lean{GammaKaltonWeis.gammaBound_example_ge}, \lean{GammaKaltonWeis.first_moment_gauss_ge}, \lean{GammaKaltonWeis.integral_abs_gaussianReal}}
+
+\begin{remark}
+For fixed $N$ the set $\{M_N(\xi):\xi\neq0\}$ is $\g$-bounded, as is every bounded set of operators on a finite-dimensional space; only the constants are unbounded in $N$. The direct sum of the $A_N$ on the $\ell^1$-sum of the spaces $\ell^1_N$, which is isometric to $\ell^1$, is a single closed operator $A$ for which $\{i\xi(i\xi+A)^{-1}\}$ is bounded and not $\g$-bounded. Thus uniform boundedness of the symbol does not imply its $\g$-boundedness, not even for one operator with spectrum in $[1,\infty)$. (The direct sum is not formalised.)
+\end{remark}
+
+\section{Scope of the formalisation}\label{sec:scope}
+
+The formalisation uses Lean~4 (version 4.36.0) and Mathlib (version 4.36.0). It depends only on the axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item Norms $\norm\cdot_\g$ are defined as suprema over finite orthonormal systems, with values in $[0,\infty]$. The Banach space $\g(H,X)$ and its completeness are not treated.
+\item Multipliers act on operators $T_F$ given by functions $F\in L^2(S;X)$. This does not cover all functions considered by Kalton and Weis: a function that defines an element of $\g(L^2(S),X)$ need not belong to $L^2(S;X)$, unless for example $X$ has cotype~$2$ \cite[Remark~4.7]{KWsf}. The extension by density to all of $\g(L^2(S),X)$, whose values lie in $\g_\infty(L^2(S),Y)$ by \cite[Theorem~5.2]{NeeSurvey}, and its description by functions are neither formalised nor proved here.
+\item In Corollary~\ref{cor:rep} the families $Q_k$, $\Phi_k$, $P_k$ and the constants are parameters. The functional calculus of sectorial operators is not constructed. Example~\ref{ex:order} shows that the hypotheses can be satisfied.
+\item In Section~\ref{sec:symbol} the existence of the resolvents on $i\R\setminus\{0\}$ and the constant $K$ are parameters; Section~\ref{sec:example} gives examples in which they exist. In these examples $A$ is a bounded operator on a finite-dimensional space, while the theorems allow an arbitrary domain. The last assertion of Theorem~\ref{thm:C} is formalised as the estimate for $m(1)(1-m(1))$ in Proposition~\ref{prop:growth}, and Proposition~\ref{prop:disc}(i) under the hypothesis $\abs w\norm{M(\xi)}<1$, which follows from $rK<1$ because $\norm{M(\xi)}\le K$.
+\item Not formalised are: Remarks~\ref{rem:converse} and \ref{rem:diag}, the upper norm $\sqrt n$ in Example~\ref{ex:order}, the value of the supremum mentioned after Proposition~\ref{prop:growth}, all statements about sectoriality except the example $A=-1$, the remark about maximal regularity, the eigenvalues of $A_N$ and the exact complex Gaussian first moment $\sqrt\pi/2$ in Section~\ref{sec:example}, and the direct sum in the last remark of Section~\ref{sec:example}.
+\end{enumerate}
+
+Some identities and inequalities were also tested numerically by a program in the accompanying repository. It uses closed formulas for the second moments of Gaussian sums in $\ell^1_N$, compared with a simulation, and quadrature for sums of two terms in $\ell^1_N$ and $\ell^\infty_N$; covariance domination is tested in this way for the exponents $1$, $2$ and $4$. The pairing of square functions is tested on Hilbert spaces only. These tests are not part of any proof.
+
+\appendix
+\section{List of formal declarations}\label{sec:list}
+The library consists of the following 193 declarations, in the order of the modules.
+
+\subsection*{RandomSums}
+{\footnotesize\raggedright
+\lean{GammaKaltonWeis.rSum},
+\lean{GammaKaltonWeis.continuous_rSum},
+\lean{GammaKaltonWeis.rNorm},
+\lean{GammaKaltonWeis.rNorm_add_le},
+\lean{GammaKaltonWeis.rNorm_smul},
+\lean{GammaKaltonWeis.rNorm_neg},
+\lean{GammaKaltonWeis.rNorm_zero},
+\lean{GammaKaltonWeis.rNorm_comp_le},
+\lean{GammaKaltonWeis.rNorm_reindex},
+\lean{GammaKaltonWeis.rNorm_unique},
+\lean{GammaKaltonWeis.rNorm_ne_top},
+\lean{GammaKaltonWeis.rNorm_le_sum},
+\lean{GammaKaltonWeis.scalarDim},
+\lean{GammaKaltonWeis.scalarDim_pos},
+\lean{GammaKaltonWeis.scalarDim_real},
+\lean{GammaKaltonWeis.scalarDim_complex},
+\lean{GammaKaltonWeis.gaussCoord},
+\lean{GammaKaltonWeis.gaussCoord_apply},
+\lean{GammaKaltonWeis.gauss},
+\lean{GammaKaltonWeis.gauss_isProbabilityMeasure},
+\lean{GammaKaltonWeis.gauss_real},
+\lean{GammaKaltonWeis.gauss_complex},
+\lean{GammaKaltonWeis.charFunDual_gaussianReal},
+\lean{GammaKaltonWeis.re_sq_add_re_mul_I_sq},
+\lean{GammaKaltonWeis.charFunDual_gauss},
+\lean{GammaKaltonWeis.charFunDual_pi_gauss},
+\lean{GammaKaltonWeis.exists_coeff},
+\lean{GammaKaltonWeis.matMap},
+\lean{GammaKaltonWeis.matMap_apply},
+\lean{GammaKaltonWeis.sum_norm_sq_eq_gram},
+\lean{GammaKaltonWeis.charFunDual_map_gauss},
+\lean{GammaKaltonWeis.map_gauss_eq},
+\lean{GammaKaltonWeis.map_gauss_unitary},
+\lean{GammaKaltonWeis.map_conj_gauss},
+\lean{GammaKaltonWeis.gNorm},
+\lean{GammaKaltonWeis.rSum_matMap},
+\lean{GammaKaltonWeis.gNorm_eq_of_gram},
+\lean{GammaKaltonWeis.gNorm_unitary},
+\lean{GammaKaltonWeis.half_eNorm},
+\lean{GammaKaltonWeis.gNorm_inl_le},
+\lean{GammaKaltonWeis.gNorm_matrix_le},
+\lean{GammaKaltonWeis.gNorm_comp_injective_le},
+\lean{GammaKaltonWeis.gNorm_smul_le},
+\lean{GammaKaltonWeis.integral_sq_gaussianReal},
+\lean{GammaKaltonWeis.norm_gaussCoord_sq},
+\lean{GammaKaltonWeis.memLp_gauss},
+\lean{GammaKaltonWeis.integral_norm_sq_gauss},
+\lean{GammaKaltonWeis.lintegral_sq_gauss},
+\lean{GammaKaltonWeis.eLpNorm_two_sq},
+\lean{GammaKaltonWeis.sq_inj_ennreal},
+\lean{GammaKaltonWeis.eLpNorm_gauss_two},
+\lean{GammaKaltonWeis.gNorm_ne_top},
+\lean{GammaKaltonWeis.gNorm_two_sq},
+\lean{GammaKaltonWeis.gNorm_unique},
+\lean{GammaKaltonWeis.gNorm_le_add_sum},
+\lean{GammaKaltonWeis.gNorm_scalar_sq},
+\lean{GammaKaltonWeis.gNorm_hilbert_sq}.\par}
+
+\subsection*{CovarianceDomination}
+{\footnotesize\raggedright
+\lean{GammaKaltonWeis.gammaNorm},
+\lean{GammaKaltonWeis.gNorm_le_gammaNorm},
+\lean{GammaKaltonWeis.gammaNorm_le},
+\lean{GammaKaltonWeis.norm_sq_sum_orthonormal},
+\lean{GammaKaltonWeis.sum_norm_inner_sq_le},
+\lean{GammaKaltonWeis.sum_inner_matrix_le},
+\lean{GammaKaltonWeis.gNorm_apply_le_of_orthonormal},
+\lean{GammaKaltonWeis.gNorm_apply_le},
+\lean{GammaKaltonWeis.gammaNorm_comp_right_le},
+\lean{GammaKaltonWeis.gammaNorm_comp_left_le},
+\lean{GammaKaltonWeis.gammaNorm_ideal},
+\lean{GammaKaltonWeis.eNorm_le_gammaNorm},
+\lean{GammaKaltonWeis.exists_eval_eq},
+\lean{GammaKaltonWeis.exists_preimage},
+\lean{GammaKaltonWeis.exists_factorisation},
+\lean{GammaKaltonWeis.covariance_domination},
+\lean{GammaKaltonWeis.synthesis},
+\lean{GammaKaltonWeis.synthesis_apply},
+\lean{GammaKaltonWeis.synthesis_single},
+\lean{GammaKaltonWeis.gammaNorm_eq_basis},
+\lean{GammaKaltonWeis.gNorm_basis_eq},
+\lean{GammaKaltonWeis.gammaNorm_synthesis},
+\lean{GammaKaltonWeis.norm_comp_synthesis_sq},
+\lean{GammaKaltonWeis.gNorm_covariance_domination},
+\lean{GammaKaltonWeis.gNorm_eq_of_covariance_eq},
+\lean{GammaKaltonWeis.gammaNorm_eq_iSup_hilbertBasis},
+\lean{GammaKaltonWeis.gammaNorm_sq_eq_hilbertSchmidt}.\par}
+
+\subsection*{BoundedFamilies}
+{\footnotesize\raggedright
+\lean{GammaKaltonWeis.BoundedBy},
+\lean{GammaKaltonWeis.signLaw},
+\lean{GammaKaltonWeis.signLaw_isProbabilityMeasure},
+\lean{GammaKaltonWeis.BoundedBy.fintype},
+\lean{GammaKaltonWeis.BoundedBy.mono},
+\lean{GammaKaltonWeis.BoundedBy.sub},
+\lean{GammaKaltonWeis.BoundedBy.comp},
+\lean{GammaKaltonWeis.boundedBy_one},
+\lean{GammaKaltonWeis.BoundedBy.eNorm_apply_le},
+\lean{GammaKaltonWeis.boundedBy_of_hilbert},
+\lean{GammaKaltonWeis.gNorm_le_of_mem_closure_convexHull}.\par}
+
+\subsection*{GammaMultipliers}
+{\footnotesize\raggedright
+\lean{GammaKaltonWeis.integrableOn_of_memLp},
+\lean{GammaKaltonWeis.average_clm},
+\lean{GammaKaltonWeis.eNorm_average_sq_le},
+\lean{GammaKaltonWeis.sum_indicator_of_mem},
+\lean{GammaKaltonWeis.lintegral_step_sq},
+\lean{GammaKaltonWeis.eLpNorm_average_le},
+\lean{GammaKaltonWeis.exists_average_approx},
+\lean{GammaKaltonWeis.kernelOp},
+\lean{GammaKaltonWeis.kernelOp_apply},
+\lean{GammaKaltonWeis.kernelOp_sub},
+\lean{GammaKaltonWeis.norm_kernelOp_apply_le},
+\lean{GammaKaltonWeis.stepLp},
+\lean{GammaKaltonWeis.coeFn_stepLp},
+\lean{GammaKaltonWeis.cellVec},
+\lean{GammaKaltonWeis.inner_cellVec},
+\lean{GammaKaltonWeis.measureReal_cell_pos},
+\lean{GammaKaltonWeis.orthonormal_cellVec},
+\lean{GammaKaltonWeis.kernelOp_cellVec},
+\lean{GammaKaltonWeis.gammaNorm_stepLp},
+\lean{GammaKaltonWeis.aestronglyMeasurable_apply},
+\lean{GammaKaltonWeis.exists_product},
+\lean{GammaKaltonWeis.norm_sub_le_of_ae},
+\lean{GammaKaltonWeis.AverageBound},
+\lean{GammaKaltonWeis.averageBound_of_range},
+\lean{GammaKaltonWeis.multiplier_bound_of_averages},
+\lean{GammaKaltonWeis.multiplier_bound},
+\lean{GammaKaltonWeis.cell_averages_of_multiplier},
+\lean{GammaKaltonWeis.integral_prod_singleton},
+\lean{GammaKaltonWeis.measure_prod_singleton},
+\lean{GammaKaltonWeis.averageBound_of_multiplier},
+\lean{GammaKaltonWeis.AverageBound.prod},
+\lean{GammaKaltonWeis.multiplier_iff_averageBound},
+\lean{GammaKaltonWeis.gammaNorm_kernelOp_scalar},
+\lean{GammaKaltonWeis.scalar_multiplier_iff}.\par}
+
+\subsection*{SquareFunctionCalculus}
+{\footnotesize\raggedright
+\lean{GammaKaltonWeis.memLp_coord},
+\lean{GammaKaltonWeis.continuous_conj_coord},
+\lean{GammaKaltonWeis.continuous_conj_sum},
+\lean{GammaKaltonWeis.integrable_coord_mul_conj},
+\lean{GammaKaltonWeis.integral_coord_mul_conj},
+\lean{GammaKaltonWeis.eLpNorm_conj_sum},
+\lean{GammaKaltonWeis.lintegral_mul_le_eLpNorm},
+\lean{GammaKaltonWeis.trace_duality},
+\lean{GammaKaltonWeis.pairing_le},
+\lean{GammaKaltonWeis.norm_sum_comp_le},
+\lean{GammaKaltonWeis.norm_le_of_reproducing},
+\lean{GammaKaltonWeis.norm_le_square_function},
+\lean{GammaKaltonWeis.gNorm_dual_hilbert_sq},
+\lean{GammaKaltonWeis.coordProj},
+\lean{GammaKaltonWeis.coordProj_apply},
+\lean{GammaKaltonWeis.sum_coordProj},
+\lean{GammaKaltonWeis.norm_eq_sum_coord},
+\lean{GammaKaltonWeis.norm_single_one},
+\lean{GammaKaltonWeis.gNorm_coordProj},
+\lean{GammaKaltonWeis.gNorm_dual_coordProj},
+\lean{GammaKaltonWeis.order_counterexample}.\par}
+
+\subsection*{ResolventSymbol}
+{\footnotesize\raggedright
+\lean{GammaKaltonWeis.IsResolventAt},
+\lean{GammaKaltonWeis.IsResolventAt.sub_eq},
+\lean{GammaKaltonWeis.IsResolventAt.unique},
+\lean{GammaKaltonWeis.symbol},
+\lean{GammaKaltonWeis.continuousAt_resolvent},
+\lean{GammaKaltonWeis.hasDerivAt_resolvent},
+\lean{GammaKaltonWeis.symbol_deriv},
+\lean{GammaKaltonWeis.symbol_deriv_bound},
+\lean{GammaKaltonWeis.exists_resolvent_near},
+\lean{GammaKaltonWeis.disc_bound},
+\lean{GammaKaltonWeis.scalar_symbol_growth},
+\lean{GammaKaltonWeis.neg_one_example}.\par}
+
+\subsection*{TriangularExample}
+{\footnotesize\raggedright
+\lean{GammaKaltonWeis.EllOne},
+\lean{GammaKaltonWeis.tail},
+\lean{GammaKaltonWeis.tail_of_le},
+\lean{GammaKaltonWeis.tail_sub_succ},
+\lean{GammaKaltonWeis.triOp},
+\lean{GammaKaltonWeis.triOp_apply},
+\lean{GammaKaltonWeis.sum_range_telescope},
+\lean{GammaKaltonWeis.tail_triOp},
+\lean{GammaKaltonWeis.triOp_triOp},
+\lean{GammaKaltonWeis.triOp_one},
+\lean{GammaKaltonWeis.triOp_affine},
+\lean{GammaKaltonWeis.smul_triOp},
+\lean{GammaKaltonWeis.norm_triOp_apply_le},
+\lean{GammaKaltonWeis.exampleOp},
+\lean{GammaKaltonWeis.exampleRes},
+\lean{GammaKaltonWeis.denom_re},
+\lean{GammaKaltonWeis.denom_im},
+\lean{GammaKaltonWeis.denom_ne_zero},
+\lean{GammaKaltonWeis.isResolventAt_example},
+\lean{GammaKaltonWeis.exampleSeq},
+\lean{GammaKaltonWeis.symbol_example},
+\lean{GammaKaltonWeis.norm_denom_ge},
+\lean{GammaKaltonWeis.exampleSeq_sub},
+\lean{GammaKaltonWeis.norm_symbol_example_le},
+\lean{GammaKaltonWeis.integral_abs_gaussianReal},
+\lean{GammaKaltonWeis.first_moment_gauss_ge},
+\lean{GammaKaltonWeis.gNorm_one_ellOne},
+\lean{GammaKaltonWeis.lastVec},
+\lean{GammaKaltonWeis.tail_lastVec},
+\lean{GammaKaltonWeis.example_entry_ge},
+\lean{GammaKaltonWeis.gammaBound_example_ge}.\par}
+
+\begin{thebibliography}{99}
+\bibitem{CP} Ph.~Cl\'ement and J.~Pr\"uss, \emph{An operator-valued transference principle and maximal regularity on vector-valued $L_p$-spaces}, in: Evolution Equations and Their Applications in Physical and Life Sciences (Bad Herrenalb, 1998), Lecture Notes in Pure and Appl. Math. 215, Marcel Dekker, New York, 2001, pp.~67--87.
+\bibitem{Douglas} R.~G. Douglas, \emph{On majorization, factorization, and range inclusion of operators on Hilbert space}, Proc. Amer. Math. Soc. \textbf{17} (1966), 413--415.
+\bibitem{Fackler} S.~Fackler, \emph{The Kalton--Lancien theorem revisited: maximal regularity does not extrapolate}, J. Funct. Anal. \textbf{266} (2014), 121--138; arXiv:1210.4333.
+\bibitem{FP} The Formal Papers Authors, \emph{Formal Papers: a shared Lean 4 library and formalized paper corpus}, directories \nolinkurl{PaperLib/Analysis/OperatorIdeal} and \nolinkurl{PaperLib/Analysis/GammaRadonifying}, \url{https://github.com/google-deepmind/formal-papers}, revision \texttt{1ca1e23}, December 2026.
+\bibitem{Gross} L.~Gross, \emph{Measurable functions on Hilbert space}, Trans. Amer. Math. Soc. \textbf{105} (1962), 372--390.
+\bibitem{HaHa} B.~H. Haak and M.~Haase, \emph{Square function estimates and functional calculi}, preprint, arXiv:1311.0453, 2013.
+\bibitem{HNVW2} T.~Hyt\"onen, J.~van Neerven, M.~Veraar and L.~Weis, \emph{Analysis in Banach Spaces. Volume II: Probabilistic Methods and Operator Theory}, Ergeb. Math. Grenzgeb. (3) 67, Springer, Cham, 2017.
+\bibitem{HNVW3} T.~Hyt\"onen, J.~van Neerven, M.~Veraar and L.~Weis, \emph{Analysis in Banach Spaces. Volume III: Harmonic Analysis and Spectral Theory}, Ergeb. Math. Grenzgeb. (3) 76, Springer, Cham, 2023.
+\bibitem{KL} N.~J. Kalton and G.~Lancien, \emph{A solution to the problem of $L^p$-maximal regularity}, Math. Z. \textbf{235} (2000), 559--568.
+\bibitem{KW01} N.~J. Kalton and L.~Weis, \emph{The $H^\infty$-calculus and sums of closed operators}, Math. Ann. \textbf{321} (2001), 319--345.
+\bibitem{KWsf} N.~J. Kalton and L.~Weis, \emph{The $H^\infty$-functional calculus and square function estimates}, in: Nigel J. Kalton Selecta, Vol.~1, Birkh\"auser, Cham, 2016, pp.~715--771, \href{https://doi.org/10.1007/978-3-319-18796-9_22}{doi:10.1007/978-3-319-18796-9\_22}; arXiv:1411.0472, whose numbering we use.
+\bibitem{KVW} S.~Kwapie\'n, M.~Veraar and L.~Weis, \emph{$R$-boundedness versus $\gamma$-boundedness}, Ark. Mat. \textbf{54} (2016), 125--145; arXiv:1404.7328, whose numbering we use.
+\bibitem{McI} A.~McIntosh, \emph{Operators which have an $H_\infty$ functional calculus}, in: Miniconference on Operator Theory and Partial Differential Equations (North Ryde, 1986), Proc. Centre Math. Anal. Austral. Nat. Univ. 14, Canberra, 1986, pp.~210--231.
+\bibitem{NeeSurvey} J.~van Neerven, \emph{$\gamma$-Radonifying operators -- a survey}, in: The AMSI--ANU Workshop on Spectral Theory and Harmonic Analysis, Proc. Centre Math. Appl. Austral. Nat. Univ. 44, Canberra, 2010, pp.~1--61; arXiv:0911.3788, whose numbering we use.
+\bibitem{TauCeti} The TauCeti Contributors, \emph{TauCeti}, Lean 4 library, directories \nolinkurl{TauCeti/Analysis/Normed/Module/GaussianSum} and \nolinkurl{TauCeti/Analysis/Normed/Operator/RBounded}, \url{https://github.com/TauCetiProject/TauCeti}, revision \texttt{6126d8b}, December 2026.
+\bibitem{Weis} L.~Weis, \emph{Operator-valued Fourier multiplier theorems and maximal $L_p$-regularity}, Math. Ann. \textbf{319} (2001), 735--758.
+\end{thebibliography}
+\end{document}

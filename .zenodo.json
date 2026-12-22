@@ -1,0 +1,18 @@
+{
+  "title": "Covariance domination, operator-valued multipliers and square function pairings for Gaussian norms (paper and Lean 4 formalisation)",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "Apache-2.0",
+  "creators": [{"name": "Serikov, Dmitry"}],
+  "keywords": ["gamma-radonifying operator", "covariance domination", "gamma-boundedness", "multiplier theorem", "square function", "resolvent", "Lean 4", "Mathlib"],
+  "description": "<p>Paper and Lean 4 formalisation of the elementary part of the theory of Gaussian norms of operators from a Hilbert space into a normed space: rotational invariance, covariance domination, the ideal property, coincidence with the Hilbert-Schmidt norm, the multiplier theorem of Kalton and Weis for functions in L^2(S;X) with a version of its converse for averages, the elementary half of trace duality, and the pairing of square functions. For the symbol M(xi) = i xi (i xi + A)^(-1) with gamma- or R-bound K the bound K(1+K) for xi M'(xi) is verified and quadratic growth is shown to be necessary. Operators on finite-dimensional l^1 spaces are given for which the symbol is uniformly bounded, while its gamma-bounds grow at least like the square root of the dimension; they are a finite-dimensional variant of an example of Fackler. The Banach space of gamma-radonifying operators, the functional calculus of sectorial operators and maximal regularity are not formalised.</p>",
+  "related_identifiers": [
+    {"identifier": "arXiv:0911.3788", "relation": "references", "resource_type": "publication-preprint"},
+    {"identifier": "arXiv:1411.0472", "relation": "references", "resource_type": "publication-preprint"},
+    {"identifier": "arXiv:1404.7328", "relation": "references", "resource_type": "publication-preprint"},
+    {"identifier": "arXiv:1210.4333", "relation": "references", "resource_type": "publication-preprint"},
+    {"identifier": "10.1007/PL00004457", "relation": "references", "resource_type": "publication-article"},
+    {"identifier": "https://github.com/TauCetiProject/TauCeti", "relation": "references", "resource_type": "software"},
+    {"identifier": "https://github.com/google-deepmind/formal-papers", "relation": "references", "resource_type": "software"}
+  ]
+}
